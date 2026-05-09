@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🍅 番茄大冒险</title>
+
+    <!-- PWA -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#fdf2f8">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="番茄大冒险">
+    <link rel="apple-touch-icon" href="icon.svg">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+    <style>
+        :root { --stroke: #1e293b; }
+        body {
+            font-family: 'ZCOOL KuaiLe', 'PingFang SC', sans-serif;
+            background-color: #fdf2f8;
+            background-image: radial-gradient(#fbcfe8 3px, transparent 3px);
+            background-size: 20px 20px;
+            color: #1e293b;
+            min-height: 100vh;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .kawaii-card {
+            background: white;
+            border: 4px solid var(--stroke);
+            border-radius: 24px;
+            box-shadow: 6px 6px 0 var(--stroke);
+        }
+        .kawaii-btn {
+            border: 3px solid var(--stroke);
+            border-radius: 16px;
+            box-shadow: 4px 4px 0 var(--stroke);
+            transition: transform .1s, box-shadow .1s;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .kawaii-btn:active:not(:disabled) {
+            transform: translate(4px,4px);
+            box-shadow: 0 0 0 var(--stroke);
+        }
+        .kawaii-btn:disabled {
+            opacity: .45;
+            cursor: not-allowed;
+        }
+        .progress-track {
+            border: 3px solid var(--stroke);
+            background: #f1f5f9;
+            border-radius: 999px;
+            overflow: hidden;
+            height: 20px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: #fcd34d;
+            border-right: 3px solid var(--stroke);
+            transition: width .5s ease-out;
+        }
+        .progress-fill.maxed { background: #a78bfa; }
+        .custom-scroll::-webkit-scrollbar { width: 10px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-left: 2px solid var(--stroke); }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border: 2px solid var(--stroke); border-radius: 10px; }
+        .overlay-bg { background: rgba(30,41,59,.6); backdrop-filter: blur(3px); }
+        .text-stroke { -webkit-text-stroke: 2px var(--stroke); color: white; text-shadow: 3px 3px 0 var(--stroke); }
+
+        /* Animations */
+        .tomato-bounce { animation: tbounce .4s cubic-bezier(.175,.885,.32,1.275); }
+        @keyframes tbounce { 50%{ transform:scale(1.3) rotate(15deg);} }
+
+        .streak-pulse { animation: spulse 1.2s ease-in-out infinite; }
+        @keyframes spulse { 0%,100%{transform:scale(1);} 50%{transform:scale(1.15);} }
+
+        @keyframes shake {
+            20%{transform:translateX(-8px);}
+            40%{transform:translateX(8px);}
+            60%{transform:translateX(-5px);}
+            80%{transform:translateX(5px);}
+        }
+        .shake { animation: shake .4s ease; }
+
+        .badge { display:inline-flex; flex-direction:column; align-items:center; width:70px;
+                 border:3px solid var(--stroke); border-radius:14px; padding:7px 4px;
+                 box-shadow:3px 3px 0 var(--stroke); }
+        .badge.locked { filter:grayscale(1); opacity:.35; }
+        .badge.unlocked { background:linear-gradient(135deg,#fef9c3,#fde68a); }
+
+        .confetti-p { position:fixed; pointer-events:none; z-index:9999; border-radius:2px;
+                      animation: cfall linear forwards; }
+        @keyframes cfall { from{opacity:1;transform:translateY(-10px) rotate(0)} to{opacity:0;transform:translateY(100vh) rotate(720deg)} }
+
+        .levelup-card { animation: lupop .5s cubic-bezier(.175,.885,.32,1.275); }
+        @keyframes lupop { from{transform:translate(-50%,-50%) scale(0);opacity:0} to{transform:translate(-50%,-50%) scale(1);opacity:1} }
+
+        .tab-active { background:#1e293b!important; color:white!important; }
+    </style>
+</head>
+<body class="pb-12">
+
+<!-- Confetti layer -->
+<div id="confettiLayer" class="fixed inset-0 pointer-events-none z-[9999] overflow-hidden"></div>
+
+<!-- Level-up overlay -->
+<div id="levelUpOverlay" class="fixed inset-0 z-[60] hidden pointer-events-none">
+    <div id="levelUpCard" class="kawaii-card absolute top-1/2 left-1/2 bg-yellow-300 p-8 text-center w-72">
+        <div class="text-6xl mb-3">🎊</div>
+        <div class="text-3xl font-black text-slate-800 mb-1">升级啦！</div>
+        <div id="levelUpName" class="text-xl font-black text-purple-700"></div>
+    </div>
+</div>
+
+<div class="max-w-md mx-auto pt-6 px-4">
+
+    <!-- Header -->
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-4xl font-black text-stroke tracking-widest">🍅大冒险</h1>
+        <button onclick="toggleSettings()" class="kawaii-btn bg-yellow-300 w-12 h-12 flex items-center justify-center text-2xl">⚙️</button>
+    </div>
+
+    <!-- Streak + Today row -->
+    <div class="grid grid-cols-2 gap-4 mb-6">
+        <div class="kawaii-card p-4 bg-orange-50 flex flex-col items-center">
+            <span class="text-xs font-black text-orange-600 bg-orange-200 border-2 border-slate-800 px-2 py-0.5 rounded-full mb-2">连续打卡</span>
+            <div class="flex items-end gap-1">
+                <span id="streakIcon" class="text-3xl">🌱</span>
+                <span id="streakCount" class="text-4xl font-black" style="text-shadow:2px 2px 0 #1e293b">0</span>
+                <span class="text-sm font-bold text-slate-500 mb-1">天</span>
+            </div>
+            <div class="text-xs font-bold text-slate-400 mt-1">最佳 <span id="bestStreak">0</span> 天</div>
+        </div>
+        <div class="kawaii-card p-4 bg-yellow-50 flex flex-col items-center">
+            <span class="text-xs font-black text-yellow-700 bg-yellow-200 border-2 border-slate-800 px-2 py-0.5 rounded-full mb-2">今日收益</span>
+            <div class="flex items-end gap-1">
+                <span id="todayEarned" class="text-4xl font-black" style="text-shadow:2px 2px 0 #1e293b">0</span>
+                <span class="text-2xl mb-0.5">🍅</span>
+            </div>
+            <div class="text-xs font-bold text-slate-400 mt-1">花费 <span id="todaySpent">0</span> 🍅</div>
+        </div>
+    </div>
+
+    <!-- Level card -->
+    <div class="kawaii-card p-5 mb-6">
+        <div class="flex justify-between items-end mb-3">
+            <div>
+                <span class="bg-purple-200 text-purple-800 border-2 border-slate-800 px-2 py-1 rounded-full text-xs font-bold shadow-[2px_2px_0_#1e293b]">Current Level</span>
+                <div id="playerLevel" class="text-2xl font-black text-slate-800 mt-2">Lv.1 新手农夫</div>
+            </div>
+            <div class="text-right flex flex-col items-end">
+                <span class="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded-lg border-2 border-slate-300 mb-1">总经验值</span>
+                <div class="text-lg font-black bg-yellow-100 border-2 border-slate-800 px-3 py-1 rounded-xl shadow-[2px_2px_0_#1e293b]">
+                    <span id="lifetimeTomatoes">0</span> 🌟
+                </div>
+            </div>
+        </div>
+        <div class="progress-track mb-2">
+            <div id="levelProgress" class="progress-fill" style="width:0%"></div>
+        </div>
+        <div class="text-right text-sm font-bold text-slate-500" id="nextLevelText">距离升级还差 10 🍅</div>
+    </div>
+
+    <!-- Balance -->
+    <div class="kawaii-card p-6 text-center mb-6 flex flex-col items-center bg-red-50">
+        <div class="bg-red-200 text-red-800 border-2 border-slate-800 px-4 py-1 rounded-full font-bold shadow-[2px_2px_0_#1e293b] mb-4">背包里的番茄</div>
+        <div class="flex items-center justify-center gap-4">
+            <span class="text-7xl drop-shadow-md inline-block" id="tomatoIcon">🍅</span>
+            <span id="totalTomatoes" class="text-8xl font-black text-white" style="-webkit-text-stroke:3px #1e293b;text-shadow:4px 4px 0 #1e293b">0</span>
+        </div>
+    </div>
+
+    <!-- Achievements -->
+    <div class="kawaii-card p-5 mb-6 bg-purple-50">
+        <div class="flex justify-between items-center mb-3">
+            <h2 class="text-xl font-black" style="color:#a855f8;-webkit-text-stroke:1px #1e293b;text-shadow:2px 2px 0 #1e293b">🏆 成就勋章</h2>
+            <span id="achieveCount" class="text-sm font-black bg-purple-200 border-2 border-slate-800 px-2 py-0.5 rounded-full">0/8</span>
+        </div>
+        <div id="achieveGrid" class="flex flex-wrap gap-2"></div>
+    </div>
+
+    <!-- Task hall -->
+    <div class="kawaii-card p-5 mb-6 bg-green-50">
+        <h2 class="text-2xl font-black mb-4" style="color:#4ade80;-webkit-text-stroke:1px #1e293b;text-shadow:2px 2px 0 #1e293b">✨ 任务大厅</h2>
+        <div id="earnButtons" class="flex flex-col gap-4"></div>
+    </div>
+
+    <!-- Reward shop -->
+    <div class="kawaii-card p-5 mb-6 bg-blue-50">
+        <h2 class="text-2xl font-black mb-4" style="color:#60a5fa;-webkit-text-stroke:1px #1e293b;text-shadow:2px 2px 0 #1e293b">🛍️ 奖励商店</h2>
+        <div id="spendButtons" class="flex flex-col gap-4"></div>
+    </div>
+
+    <!-- Log / Stats tabbed panel -->
+    <div class="kawaii-card p-5 mb-6">
+        <div class="flex gap-2 mb-4">
+            <button id="tabLog" onclick="switchTab('log')" class="kawaii-btn flex-1 py-2 bg-white text-slate-800 text-sm tab-active">📜 冒险日记</button>
+            <button id="tabStats" onclick="switchTab('stats')" class="kawaii-btn flex-1 py-2 bg-white text-slate-800 text-sm">📊 周统计</button>
+        </div>
+        <div id="panelLog">
+            <div class="bg-slate-50 rounded-xl p-2 border-2 border-slate-800 shadow-inner">
+                <ul id="historyList" class="custom-scroll max-h-52 overflow-y-auto pr-1 space-y-2"></ul>
+            </div>
+        </div>
+        <div id="panelStats" class="hidden space-y-2"></div>
+    </div>
+
+</div><!-- /max-w-md -->
+
+<!-- Settings panel -->
+<div id="settingsPanel" class="fixed inset-0 overlay-bg z-40 hidden flex items-center justify-center p-4">
+    <div class="kawaii-card bg-[#fffbeb] w-full max-w-md p-6 max-h-[90vh] flex flex-col transform transition-transform duration-150 scale-95">
+        <div class="flex justify-between items-center mb-4 pb-2 border-b-4 border-slate-800">
+            <h2 class="text-2xl font-black">⚙️ 游戏设置</h2>
+            <button onclick="toggleSettings()" class="kawaii-btn bg-red-400 text-white w-10 h-10 flex items-center justify-center font-black text-xl">X</button>
+        </div>
+        <div class="overflow-y-auto custom-scroll flex-1 pr-2 space-y-6">
+
+            <!-- Manual edit -->
+            <div class="bg-orange-100 p-4 rounded-2xl border-4 border-slate-800 shadow-[4px_4px_0_#1e293b]">
+                <h3 class="text-lg font-black text-orange-600 mb-3">🔧 魔法修正 (改数据)</h3>
+                <div class="flex gap-3">
+                    <div class="flex-1">
+                        <label class="block text-sm font-bold text-slate-700 mb-1">背包番茄</label>
+                        <input type="number" id="editBalance" onchange="updateBaseData('balance',this.value)"
+                               class="w-full bg-white border-4 border-slate-800 rounded-xl px-3 py-2 text-lg font-black focus:outline-none focus:bg-orange-50">
+                    </div>
+                    <div class="flex-1">
+                        <label class="block text-sm font-bold text-slate-700 mb-1">总经验值</label>
+                        <input type="number" id="editLifetime" onchange="updateBaseData('lifetime',this.value)"
+                               class="w-full bg-white border-4 border-slate-800 rounded-xl px-3 py-2 text-lg font-black focus:outline-none focus:bg-orange-50">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Backup -->
+            <div class="bg-cyan-50 p-4 rounded-2xl border-4 border-slate-800 shadow-[4px_4px_0_#1e293b]">
+                <h3 class="text-lg font-black text-cyan-700 mb-3">💾 数据备份</h3>
+                <div class="flex gap-3">
+                    <button onclick="exportData()" class="kawaii-btn flex-1 py-3 bg-cyan-400 text-white font-black text-sm">📤 导出备份</button>
+                    <label class="kawaii-btn flex-1 py-3 bg-teal-400 text-white font-black text-sm text-center cursor-pointer flex items-center justify-center">
+                        📥 导入数据
+                        <input type="file" accept=".json" onchange="importData(this)" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Earn config -->
+            <div>
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="text-xl font-black text-green-600" style="-webkit-text-stroke:1px #1e293b">任务大厅 (赚)</h3>
+                    <button onclick="addItem('earn')" class="kawaii-btn bg-green-400 text-white px-4 py-1 text-sm">+ 新增</button>
+                </div>
+                <div class="text-xs font-bold text-slate-400 mb-2 px-1">名称 · 番茄数 · 每日上限(空=无限)</div>
+                <div id="settingsEarnContainer" class="space-y-3"></div>
+            </div>
+
+            <!-- Spend config -->
+            <div>
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="text-xl font-black text-blue-500" style="-webkit-text-stroke:1px #1e293b">奖励商店 (花)</h3>
+                    <button onclick="addItem('spend')" class="kawaii-btn bg-blue-400 text-white px-4 py-1 text-sm">+ 新增</button>
+                </div>
+                <div id="settingsSpendContainer" class="space-y-3"></div>
+            </div>
+
+            <!-- Danger zone -->
+            <div class="pt-4 border-t-4 border-dashed border-slate-800">
+                <button onclick="resetData()" class="kawaii-btn w-full py-4 bg-red-500 text-white text-lg font-black">
+                    🚨 重新开始冒险 (清空记录)
+                </button>
+            </div>
+        </div>
+        <button onclick="toggleSettings()" class="kawaii-btn w-full mt-5 py-4 bg-slate-800 text-white text-xl">✔️ 保存并返回</button>
+    </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="fixed top-10 left-1/2 -translate-x-1/2 px-6 py-3 rounded-2xl shadow-[4px_4px_0_#1e293b] font-black text-lg opacity-0 pointer-events-none transition-all duration-300 z-50 flex items-center gap-2 scale-90 border-4 border-slate-800 bg-white text-slate-800">
+    <span id="toastIcon"></span><span id="toastMsg">提示</span>
+</div>
+
+<!-- Achievement toast -->
+<div id="achieveToast" class="fixed top-28 left-1/2 -translate-x-1/2 opacity-0 pointer-events-none transition-all duration-500 z-50 scale-90">
+    <div class="kawaii-card bg-yellow-300 px-6 py-4 flex items-center gap-3 whitespace-nowrap">
+        <span id="achieveIcon" class="text-3xl">🏆</span>
+        <div>
+            <div class="text-xs font-black text-yellow-700">🎉 成就解锁！</div>
+            <div id="achieveTitle" class="text-lg font-black text-slate-800"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete confirm -->
+<div id="deleteModal" class="fixed inset-0 overlay-bg z-50 hidden flex items-center justify-center p-4">
+    <div class="kawaii-card bg-white w-full max-w-xs p-6 scale-95 transition-transform flex flex-col items-center text-center">
+        <div class="text-6xl mb-2">🗑️</div>
+        <h2 class="text-2xl font-black mb-2">删除确认</h2>
+        <p class="text-slate-600 mb-6 font-bold">确定要删除<br><span id="deleteItemName" class="text-red-500 text-lg border-b-2 border-red-500"></span>？</p>
+        <div class="flex gap-4 w-full">
+            <button onclick="closeModal('deleteModal')" class="kawaii-btn flex-1 py-3 bg-slate-200 text-slate-800">取消</button>
+            <button onclick="executeDelete()" class="kawaii-btn flex-1 py-3 bg-red-500 text-white">确认删除</button>
+        </div>
+    </div>
+</div>
+
+<!-- Reset confirm -->
+<div id="resetModal" class="fixed inset-0 overlay-bg z-50 hidden flex items-center justify-center p-4">
+    <div class="kawaii-card bg-white w-full max-w-sm p-6 scale-95 transition-transform flex flex-col items-center text-center">
+        <div class="text-6xl mb-2">💣</div>
+        <h2 class="text-3xl font-black mb-2">危险警告</h2>
+        <p class="text-slate-600 mb-6 font-bold">确定要清除数据重新开始吗？<br>番茄和日志将全部归零！<br><span class="text-xs text-orange-500">(商店和任务配置会保留)</span></p>
+        <div class="flex gap-4 w-full">
+            <button onclick="closeModal('resetModal')" class="kawaii-btn flex-1 py-3 bg-slate-200 text-slate-800">取消</button>
+            <button onclick="executeReset()" class="kawaii-btn flex-1 py-3 bg-red-500 text-white">确认清空</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════════════════════════
+
+const LEVELS = [
+    { req:   0, name: 'Lv.1 新手农夫 🌱' },
+    { req:  10, name: 'Lv.2 见习采摘员 🌿' },
+    { req:  30, name: 'Lv.3 番茄达人 🍀' },
+    { req:  60, name: 'Lv.4 种植专家 🪴' },
+    { req: 100, name: 'Lv.5 大农场主 🧑‍🌾' },
+    { req: 200, name: 'Lv.6 番茄大亨 👑' },
+    { req: 500, name: 'Lv.Max 番茄之神 ✨' },
+];
+
+const ACHIEVEMENTS = [
+    { id:'first_earn',  icon:'🌱', name:'初次丰收',  desc:'赚到第一颗番茄',   check: d => d.lifetime >= 1 },
+    { id:'first_spend', icon:'🛒', name:'购物达人',  desc:'第一次兑换奖励',   check: d => d.history.some(h => h.amount < 0) },
+    { id:'streak_3',    icon:'🔥', name:'三日连击',  desc:'连续打卡3天',      check: d => d.streak.best >= 3 },
+    { id:'streak_7',    icon:'⚡', name:'一周勇士',  desc:'连续打卡7天',      check: d => d.streak.best >= 7 },
+    { id:'streak_30',   icon:'💎', name:'月度传说',  desc:'连续打卡30天',     check: d => d.streak.best >= 30 },
+    { id:'earn_50',     icon:'💰', name:'小富翁',    desc:'累计赚取50颗番茄', check: d => d.lifetime >= 50 },
+    { id:'earn_100',    icon:'💯', name:'百番茄侠',  desc:'累计赚取100颗',    check: d => d.lifetime >= 100 },
+    { id:'max_level',   icon:'👑', name:'番茄之神',  desc:'达到最高等级',     check: d => d.lifetime >= 500 },
+];
+
+const DEFAULT = {
+    balance: 0, lifetime: 0, history: [],
+    streak: { current: 0, best: 0, lastDate: null },
+    achievements: [], dailyCounts: {},
+    tasks: [
+        { id:1, name:'完成一篇多邻国', value:1, dailyLimit:1,    type:'earn' },
+        { id:2, name:'自主阅读20分钟', value:1, dailyLimit:3,    type:'earn' },
+        { id:3, name:'主动做家务',     value:2, dailyLimit:null, type:'earn' },
+    ],
+    rewards: [
+        { id:11, name:'看动画片20分钟', value:2, type:'spend' },
+        { id:12, name:'玩游戏15分钟',   value:3, type:'spend' },
+        { id:13, name:'吃一份零食',     value:2, type:'spend' },
+    ]
+};
+
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+
+function deepMerge(base, saved) {
+    return {
+        ...base, ...saved,
+        streak: { ...base.streak, ...(saved.streak || {}) },
+        achievements: saved.achievements || [],
+        dailyCounts:  saved.dailyCounts  || {},
+        tasks:   saved.tasks   || base.tasks,
+        rewards: saved.rewards || base.rewards,
+    };
+}
+
+let appData = (() => {
+    try {
+        const raw = localStorage.getItem('tomatoApp_v3') || localStorage.getItem('tomatoApp_v2');
+        return raw ? deepMerge(JSON.parse(JSON.stringify(DEFAULT)), JSON.parse(raw)) : JSON.parse(JSON.stringify(DEFAULT));
+    } catch { return JSON.parse(JSON.stringify(DEFAULT)); }
+})();
+
+let deleteTarget = null;
+let toastTimer   = null;
+
+// ═══════════════════════════════════════════════════════
+// DATE
+// ═══════════════════════════════════════════════════════
+
+function dateStr(offset = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() + offset);
+    return d.toISOString().slice(0, 10);
+}
+const today     = () => dateStr(0);
+const yesterday = () => dateStr(-1);
+
+function todayStats() {
+    const t = today();
+    let earned = 0, spent = 0;
+    appData.history.forEach(h => {
+        if (h.date === t) (h.amount > 0 ? (earned += h.amount) : (spent += Math.abs(h.amount)));
+    });
+    return { earned, spent };
+}
+
+// ═══════════════════════════════════════════════════════
+// STREAK
+// ═══════════════════════════════════════════════════════
+
+function updateStreak() {
+    const t = today(), last = appData.streak.lastDate;
+    if (last === t) return;
+    appData.streak.current = (last === yesterday()) ? appData.streak.current + 1 : 1;
+    appData.streak.best = Math.max(appData.streak.best, appData.streak.current);
+    appData.streak.lastDate = t;
+}
+
+// ═══════════════════════════════════════════════════════
+// LEVEL
+// ═══════════════════════════════════════════════════════
+
+function getLevelIdx() {
+    let idx = 0;
+    for (let i = 0; i < LEVELS.length; i++) if (appData.lifetime >= LEVELS[i].req) idx = i;
+    return idx;
+}
+function getLevelInfo() {
+    const idx = getLevelIdx();
+    return { current: LEVELS[idx], next: LEVELS[idx + 1] || null, idx };
+}
+
+// ═══════════════════════════════════════════════════════
+// DAILY COUNTS
+// ═══════════════════════════════════════════════════════
+
+function getDailyCount(taskId) {
+    const e = appData.dailyCounts[taskId];
+    return (e && e.date === today()) ? e.count : 0;
+}
+function incDailyCount(taskId) {
+    const t = today(), e = appData.dailyCounts[taskId];
+    appData.dailyCounts[taskId] = (e && e.date === t) ? { date: t, count: e.count + 1 } : { date: t, count: 1 };
+}
+
+// ═══════════════════════════════════════════════════════
+// ACHIEVEMENTS
+// ═══════════════════════════════════════════════════════
+
+function checkAchievements() {
+    const newly = [];
+    ACHIEVEMENTS.forEach(a => {
+        if (!appData.achievements.includes(a.id) && a.check(appData)) {
+            appData.achievements.push(a.id);
+            newly.push(a);
+        }
+    });
+    return newly;
+}
+
+function showAchieveToast(a) {
+    document.getElementById('achieveIcon').textContent  = a.icon;
+    document.getElementById('achieveTitle').textContent = a.name;
+    const el = document.getElementById('achieveToast');
+    el.style.cssText = 'opacity:1;transform:translate(-50%,0) scale(1)';
+    setTimeout(() => el.style.cssText = 'opacity:0;transform:translate(-50%,0) scale(0.9)', 3000);
+}
+
+// ═══════════════════════════════════════════════════════
+// CONFETTI
+// ═══════════════════════════════════════════════════════
+
+function confetti(n = 60) {
+    const c = document.getElementById('confettiLayer');
+    const colors = ['#ef4444','#f97316','#eab308','#22c55e','#3b82f6','#a855f8','#ec4899'];
+    for (let i = 0; i < n; i++) {
+        const p = document.createElement('div');
+        p.className = 'confetti-p';
+        const size = 8 + Math.random() * 8;
+        p.style.cssText = `left:${Math.random()*100}%;top:-10px;width:${size}px;height:${size}px;
+            background:${colors[Math.random()*colors.length|0]};
+            border-radius:${Math.random()>.5?'50%':'3px'};
+            animation-duration:${1.5+Math.random()*2}s;animation-delay:${Math.random()*.6}s`;
+        c.appendChild(p);
+        setTimeout(() => p.remove(), 4000);
+    }
+}
+
+// ═══════════════════════════════════════════════════════
+// LEVEL-UP OVERLAY
+// ═══════════════════════════════════════════════════════
+
+function showLevelUp(name) {
+    confetti(80);
+    const overlay = document.getElementById('levelUpOverlay');
+    const card    = document.getElementById('levelUpCard');
+    document.getElementById('levelUpName').textContent = name;
+    card.classList.remove('levelup-card');
+    overlay.classList.remove('hidden');
+    void card.offsetWidth;
+    card.classList.add('levelup-card');
+    setTimeout(() => overlay.classList.add('hidden'), 2800);
+}
+
+// ═══════════════════════════════════════════════════════
+// CORE ACTION
+// ═══════════════════════════════════════════════════════
+
+function earnTask(taskId) {
+    const task = appData.tasks.find(t => t.id === taskId);
+    if (!task) return;
+
+    const lim = task.dailyLimit;
+    if (lim !== null && lim !== undefined && getDailyCount(taskId) >= lim) {
+        showToast('今天这个任务已达上限！明天再来吧～', 'error');
+        return;
+    }
+
+    const levelBefore = getLevelIdx();
+    incDailyCount(taskId);
+    appData.balance  += task.value;
+    appData.lifetime += task.value;
+    updateStreak();
+    logAction(task.name, task.value);
+    showToast(`+${task.value} 颗番茄入账！`, 'earn');
+    animateTomato();
+
+    saveAndRender();
+
+    if (getLevelIdx() > levelBefore) setTimeout(() => showLevelUp(LEVELS[getLevelIdx()].name), 300);
+
+    const newly = checkAchievements();
+    if (newly.length) {
+        saveAndRender();
+        newly.forEach((a, i) => setTimeout(() => showAchieveToast(a), 400 + i * 3600));
+        if (getLevelIdx() === levelBefore) setTimeout(() => confetti(40), 350);
+    }
+}
+
+function spendReward(rewardId) {
+    const r = appData.rewards.find(x => x.id === rewardId);
+    if (!r) return;
+
+    if (appData.balance < r.value) {
+        showToast('番茄不够啦！快去做任务！', 'error');
+        const el = document.getElementById('totalTomatoes');
+        el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+        return;
+    }
+
+    appData.balance -= r.value;
+    logAction(r.name, -r.value);
+    showToast(`兑换成功，消耗 ${r.value} 颗番茄`, 'spend');
+    animateTomato();
+    saveAndRender();
+
+    const newly = checkAchievements();
+    if (newly.length) { saveAndRender(); newly.forEach((a,i) => setTimeout(() => showAchieveToast(a), 400 + i*3600)); }
+}
+
+function logAction(reason, amount) {
+    const now = new Date();
+    const time = `${now.getMonth()+1}月${now.getDate()}日 ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+    appData.history.unshift({ id: Date.now(), reason, amount, time, date: today() });
+    if (appData.history.length > 100) appData.history.pop();
+}
+
+function animateTomato() {
+    const icon = document.getElementById('tomatoIcon');
+    icon.classList.remove('tomato-bounce'); void icon.offsetWidth; icon.classList.add('tomato-bounce');
+    const num = document.getElementById('totalTomatoes');
+    num.style.transform = 'scale(1.2)'; setTimeout(() => num.style.transform = '', 200);
+}
+
+// ═══════════════════════════════════════════════════════
+// PERSIST & RENDER
+// ═══════════════════════════════════════════════════════
+
+function saveAndRender() {
+    localStorage.setItem('tomatoApp_v3', JSON.stringify(appData));
+    renderUI();
+}
+
+function renderUI() {
+    document.getElementById('totalTomatoes').textContent  = appData.balance;
+    document.getElementById('lifetimeTomatoes').textContent = appData.lifetime;
+
+    const s = appData.streak.current;
+    document.getElementById('streakCount').textContent = s;
+    document.getElementById('bestStreak').textContent  = appData.streak.best;
+    const si = document.getElementById('streakIcon');
+    si.textContent = s >= 7 ? '⚡' : s >= 3 ? '🔥' : '🌱';
+    si.classList.toggle('streak-pulse', s >= 3);
+
+    const ts = todayStats();
+    document.getElementById('todayEarned').textContent = ts.earned;
+    document.getElementById('todaySpent').textContent  = ts.spent;
+
+    const li = getLevelInfo();
+    document.getElementById('playerLevel').textContent = li.current.name;
+    const bar  = document.getElementById('levelProgress');
+    const txt  = document.getElementById('nextLevelText');
+    if (li.next) {
+        const pct = Math.min(100, ((appData.lifetime - li.current.req) / (li.next.req - li.current.req)) * 100);
+        bar.style.width = pct + '%'; bar.classList.remove('maxed');
+        txt.textContent = `距离升级还差 ${li.next.req - appData.lifetime} 🍅`;
+    } else {
+        bar.style.width = '100%'; bar.classList.add('maxed');
+        txt.textContent = '满级达成！你是最棒的！';
+    }
+
+    const grid = document.getElementById('achieveGrid');
+    grid.innerHTML = '';
+    document.getElementById('achieveCount').textContent = `${appData.achievements.length}/${ACHIEVEMENTS.length}`;
+    ACHIEVEMENTS.forEach(a => {
+        const unlocked = appData.achievements.includes(a.id);
+        grid.innerHTML += `<div class="badge ${unlocked?'unlocked':'locked'}" title="${a.desc}">
+            <span class="text-2xl">${a.icon}</span>
+            <span class="text-xs font-black text-center leading-tight mt-1">${a.name}</span>
+        </div>`;
+    });
+
+    const earnDiv = document.getElementById('earnButtons');
+    earnDiv.innerHTML = '';
+    if (!appData.tasks.length) {
+        earnDiv.innerHTML = '<div class="text-center font-bold text-slate-400 py-4">暂无任务，请在设置中添加</div>';
+    } else {
+        appData.tasks.forEach(task => {
+            const cnt     = getDailyCount(task.id);
+            const hasLim  = task.dailyLimit !== null && task.dailyLimit !== undefined;
+            const maxed   = hasLim && cnt >= task.dailyLimit;
+            const badge   = hasLim
+                ? `<span class="text-xs font-black px-1.5 py-0.5 rounded-full border border-slate-400 ml-1 ${maxed?'bg-red-200 text-red-700':'bg-green-100 text-green-700'}">${cnt}/${task.dailyLimit}</span>`
+                : '';
+            earnDiv.innerHTML += `
+                <button onclick="earnTask(${task.id})" ${maxed?'disabled':''}
+                        class="kawaii-btn w-full flex justify-between items-center p-4 ${maxed?'bg-slate-100':'bg-green-200 hover:bg-green-300'} text-slate-800">
+                    <span class="font-black text-lg tracking-wide flex items-center">${esc(task.name)}${badge}</span>
+                    <span class="bg-white border-2 border-slate-800 px-3 py-1 rounded-full font-black shadow-[2px_2px_0_#1e293b]">+${task.value} 🍅</span>
+                </button>`;
+        });
+    }
+
+    const spendDiv = document.getElementById('spendButtons');
+    spendDiv.innerHTML = '';
+    if (!appData.rewards.length) {
+        spendDiv.innerHTML = '<div class="text-center font-bold text-slate-400 py-4">暂无奖励，请在设置中添加</div>';
+    } else {
+        appData.rewards.forEach(r => {
+            const poor = appData.balance < r.value;
+            spendDiv.innerHTML += `
+                <button onclick="spendReward(${r.id})"
+                        class="kawaii-btn w-full flex justify-between items-center p-4 ${poor?'bg-slate-100':'bg-blue-200 hover:bg-blue-300'} text-slate-800">
+                    <span class="font-black text-lg">${esc(r.name)}</span>
+                    <span class="bg-white border-2 border-slate-800 px-3 py-1 rounded-full font-black shadow-[2px_2px_0_#1e293b] ${poor?'opacity-50':''}">-${r.value} 🍅</span>
+                </button>`;
+        });
+    }
+
+    const ul = document.getElementById('historyList');
+    ul.innerHTML = '';
+    if (!appData.history.length) {
+        ul.innerHTML = '<li class="text-center text-slate-400 text-sm py-4 font-bold">空空如也，快去冒险吧！</li>';
+    } else {
+        appData.history.forEach(h => {
+            const pos = h.amount > 0;
+            ul.innerHTML += `
+                <li class="flex justify-between items-center p-2 rounded-xl border-2 border-slate-800 bg-white shadow-[2px_2px_0_#1e293b]">
+                    <div>
+                        <div class="text-sm font-black text-slate-800">${esc(h.reason)}</div>
+                        <div class="text-xs text-slate-500 font-sans">${h.time}</div>
+                    </div>
+                    <div class="font-black text-sm px-3 py-1 rounded-lg border-2 border-slate-800 ${pos?'bg-green-100 text-green-600':'bg-blue-100 text-blue-600'}">
+                        ${pos?'+':''}${h.amount}
+                    </div>
+                </li>`;
+        });
+    }
+
+    renderWeekStats();
+
+    const eb = document.getElementById('editBalance');
+    const el = document.getElementById('editLifetime');
+    if (eb) eb.value = appData.balance;
+    if (el) el.value = appData.lifetime;
+    renderSettingsLists();
+}
+
+function renderWeekStats() {
+    const container = document.getElementById('panelStats');
+    const days = Array.from({length:7}, (_,i) => {
+        const d = new Date(); d.setDate(d.getDate() - (6-i));
+        const ds = d.toISOString().slice(0,10);
+        const lbl = (6-i)===0?'今天':(6-i)===1?'昨天':`${d.getMonth()+1}/${d.getDate()}`;
+        return { ds, lbl, earned:0, spent:0 };
+    });
+    appData.history.forEach(h => {
+        const day = days.find(d => d.ds === h.date);
+        if (day) h.amount > 0 ? (day.earned += h.amount) : (day.spent += Math.abs(h.amount));
+    });
+    const maxV = Math.max(...days.map(d => d.earned), 1);
+    container.innerHTML = days.map(d => `
+        <div class="flex items-center gap-2">
+            <span class="text-xs font-black text-slate-500 w-10 text-right shrink-0">${d.lbl}</span>
+            <div class="flex-1 progress-track" style="height:16px">
+                <div class="progress-fill" style="width:${Math.round(d.earned/maxV*100)}%;height:100%"></div>
+            </div>
+            <span class="text-sm font-black text-green-600 w-9 shrink-0">+${d.earned}</span>
+            <span class="text-xs font-bold text-blue-400 w-9 shrink-0">-${d.spent}</span>
+        </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+// SETTINGS
+// ═══════════════════════════════════════════════════════
+
+function renderSettingsLists() {
+    const ec = document.getElementById('settingsEarnContainer');
+    const sc = document.getElementById('settingsSpendContainer');
+    if (!ec || !sc) return;
+    ec.innerHTML = appData.tasks.map((t,i) => settingRow('tasks', i, t)).join('');
+    sc.innerHTML = appData.rewards.map((r,i) => settingRow('rewards', i, r)).join('');
+}
+
+function settingRow(cat, idx, item) {
+    const isTask = cat === 'tasks';
+    const limitInput = isTask ? `<input type="number" min="1" value="${item.dailyLimit??''}" placeholder="∞"
+        onchange="updateItem('${cat}',${idx},'dailyLimit',this.value)"
+        title="每日上限（空=无限）"
+        class="w-12 bg-slate-50 border-2 border-slate-300 rounded-xl px-1 py-2 text-xs font-black text-center focus:outline-none focus:border-slate-800">` : '';
+    return `
+        <div class="flex gap-2 items-center bg-white p-2 rounded-2xl border-4 border-slate-800 shadow-[3px_3px_0_#1e293b]">
+            <input type="text" value="${esc(item.name)}" onchange="updateItem('${cat}',${idx},'name',this.value)"
+                   class="flex-1 bg-slate-50 border-2 border-slate-300 rounded-xl px-2 py-2 text-sm font-black focus:outline-none focus:border-slate-800">
+            <input type="number" min="1" value="${item.value}" onchange="updateItem('${cat}',${idx},'value',this.value)"
+                   class="w-14 bg-slate-50 border-2 border-slate-300 rounded-xl px-1 py-2 text-sm font-black text-center focus:outline-none focus:border-slate-800">
+            ${limitInput}
+            <button onclick="triggerDelete('${cat}',${idx})" class="kawaii-btn bg-red-100 text-red-500 w-9 h-9 flex items-center justify-center shrink-0">🗑️</button>
+        </div>`;
+}
+
+function updateItem(cat, idx, field, val) {
+    if (field === 'value') {
+        val = parseInt(val, 10);
+        if (isNaN(val) || val < 1) val = 1;
+    } else if (field === 'dailyLimit') {
+        val = val === '' ? null : parseInt(val, 10);
+        if (val !== null && (isNaN(val) || val < 1)) val = 1;
+    }
+    appData[cat][idx][field] = val;
+    saveAndRender();
+}
+
+function updateBaseData(field, val) {
+    const n = Math.max(0, parseInt(val, 10) || 0);
+    appData[field] = n;
+    saveAndRender();
+    showToast('🪄 数值魔法已生效！', 'info');
+}
+
+function addItem(type) {
+    const cat = type === 'earn' ? 'tasks' : 'rewards';
+    appData[cat].push({ id: Date.now(), name: type==='earn'?'新任务':'新奖励', value:1, type, ...(type==='earn'?{dailyLimit:null}:{}) });
+    saveAndRender();
+    const c = document.getElementById(type==='earn'?'settingsEarnContainer':'settingsSpendContainer');
+    setTimeout(() => c.lastElementChild?.scrollIntoView({behavior:'smooth',block:'nearest'}), 50);
+}
+
+// ═══════════════════════════════════════════════════════
+// DELETE
+// ═══════════════════════════════════════════════════════
+
+function triggerDelete(cat, idx) {
+    deleteTarget = { cat, idx };
+    document.getElementById('deleteItemName').textContent = appData[cat][idx].name;
+    openModal('deleteModal');
+}
+function executeDelete() {
+    if (deleteTarget) { appData[deleteTarget.cat].splice(deleteTarget.idx, 1); saveAndRender(); showToast('🧹 已删除', 'info'); }
+    closeModal('deleteModal'); deleteTarget = null;
+}
+
+// ═══════════════════════════════════════════════════════
+// RESET
+// ═══════════════════════════════════════════════════════
+
+function resetData()  { openModal('resetModal'); }
+function executeReset() {
+    Object.assign(appData, { balance:0, lifetime:0, history:[], achievements:[], dailyCounts:{}, streak:{current:0,best:0,lastDate:null} });
+    saveAndRender(); showToast('✨ 新的冒险开始了！', 'info');
+    closeModal('resetModal'); toggleSettings();
+}
+
+// ═══════════════════════════════════════════════════════
+// MODAL HELPERS
+// ═══════════════════════════════════════════════════════
+
+function openModal(id) {
+    const m = document.getElementById(id);
+    m.classList.remove('hidden');
+    setTimeout(() => m.firstElementChild.classList.replace('scale-95','scale-100'), 10);
+}
+function closeModal(id) {
+    const m = document.getElementById(id);
+    m.firstElementChild.classList.replace('scale-100','scale-95');
+    setTimeout(() => m.classList.add('hidden'), 150);
+}
+
+// ═══════════════════════════════════════════════════════
+// SETTINGS PANEL
+// ═══════════════════════════════════════════════════════
+
+function toggleSettings() {
+    const p = document.getElementById('settingsPanel');
+    const inner = p.firstElementChild;
+    if (p.classList.contains('hidden')) {
+        p.classList.remove('hidden');
+        setTimeout(() => inner.classList.replace('scale-95','scale-100'), 10);
+    } else {
+        inner.classList.replace('scale-100','scale-95');
+        setTimeout(() => p.classList.add('hidden'), 150);
+    }
+}
+
+// ═══════════════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════════════
+
+function switchTab(tab) {
+    ['log','stats'].forEach(t => {
+        const panel = document.getElementById('panel' + t.charAt(0).toUpperCase() + t.slice(1));
+        const btn   = document.getElementById('tab'   + t.charAt(0).toUpperCase() + t.slice(1));
+        const active = t === tab;
+        panel.classList.toggle('hidden', !active);
+        btn.classList.toggle('tab-active', active);
+    });
+}
+
+// ═══════════════════════════════════════════════════════
+// EXPORT / IMPORT
+// ═══════════════════════════════════════════════════════
+
+function exportData() {
+    const blob = new Blob([JSON.stringify(appData, null, 2)], {type:'application/json'});
+    const url  = URL.createObjectURL(blob);
+    const a    = Object.assign(document.createElement('a'), { href:url, download:`番茄大冒险_备份_${new Date().toLocaleDateString('zh-CN').replace(/\//g,'-')}.json` });
+    document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+    showToast('📤 备份已导出！', 'info');
+}
+
+function importData(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+        try {
+            const imp = JSON.parse(e.target.result);
+            if (typeof imp.balance !== 'number') throw new Error();
+            appData = deepMerge(JSON.parse(JSON.stringify(DEFAULT)), imp);
+            saveAndRender(); showToast('📥 数据导入成功！', 'earn');
+        } catch { showToast('❌ 导入失败，文件格式不对', 'error'); }
+    };
+    reader.readAsText(file);
+    input.value = '';
+}
+
+// ═══════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════
+
+function showToast(msg, type = 'info') {
+    if (toastTimer) clearTimeout(toastTimer);
+    const t = document.getElementById('toast');
+    const cfgs = { earn:'bg-green-400 text-slate-800', spend:'bg-blue-400 text-slate-800', error:'bg-red-400 text-slate-800', info:'bg-white text-slate-800' };
+    const icons = { earn:'🎉', spend:'🛍️', error:'❌', info:'🔔' };
+    document.getElementById('toastIcon').textContent = icons[type] || '🔔';
+    document.getElementById('toastMsg').textContent  = msg;
+    t.className = `fixed top-10 left-1/2 -translate-x-1/2 ${cfgs[type]||cfgs.info} border-4 border-slate-800 px-6 py-3 rounded-2xl shadow-[4px_4px_0_#1e293b] font-black text-lg opacity-100 scale-100 transition-all duration-300 z-50 flex items-center gap-2`;
+    toastTimer = setTimeout(() => { t.style.opacity='0'; t.style.transform='translate(-50%,0) scale(.9)'; }, 2000);
+}
+
+// ═══════════════════════════════════════════════════════
+// UTIL
+// ═══════════════════════════════════════════════════════
+
+function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+
+window.addEventListener('DOMContentLoaded', () => {
+    renderUI();
+    // 注册 Service Worker（PWA 离线支持）
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js')
+            .then(() => console.log('✅ SW 注册成功，离线功能已启用'))
+            .catch(e => console.warn('SW 注册失败:', e));
+    }
+});
+</script>
+</body>
+</html>

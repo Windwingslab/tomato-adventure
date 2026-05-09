@@ -1,0 +1,18 @@
+{
+  "name": "番茄大冒险",
+  "short_name": "番茄大冒险",
+  "description": "记录孩子成长的番茄积分系统",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fdf2f8",
+  "theme_color": "#fdf2f8",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
