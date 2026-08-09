@@ -1,9 +1,12 @@
-const CACHE = 'tomato-v1';
+const CACHE = 'tomato-v2';
 const PRECACHE = [
   './',
   './index.html',
   './manifest.json',
-  './icon.svg'
+  './icon.svg',
+  './brain-fog.html',
+  './brain-fog-manifest.json',
+  './icon-brain.svg'
 ];
 
 // 安装时预缓存核心文件
