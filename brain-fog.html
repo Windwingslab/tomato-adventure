@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>🧠 脑雾自测 · 前额叶重启</title>
+<meta name="theme-color" content="#0b1020">
+<meta name="description" content="3 分钟测出当前脑雾程度，并给出一套可执行的前额叶重启流程。">
+<link rel="manifest" href="brain-fog-manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="脑雾自测">
+<link rel="apple-touch-icon" href="icon-brain.svg">
+<link rel="icon" href="icon-brain.svg">
+<style>
+:root{
+  --bg:#0b1020;
+  --bg2:#0f172a;
+  --card:#151d31;
+  --card2:#1b2540;
+  --line:#26314f;
+  --text:#e6edf7;
+  --muted:#93a2c0;
+  --accent:#38bdf8;
+  --accent2:#a78bfa;
+  --good:#34d399;
+  --warn:#fbbf24;
+  --bad:#f87171;
+  --radius:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(900px 500px at 15% -10%, #1e2a4d 0%, transparent 60%),
+    radial-gradient(700px 500px at 100% 0%, #22203f 0%, transparent 55%),
+    var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",Roboto,sans-serif;
+  line-height:1.6;
+  min-height:100vh;
+  padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 24px);
+}
+.wrap{max-width:520px;margin:0 auto;padding:18px 16px 40px}
+h1,h2,h3{margin:0 0 8px;line-height:1.3}
+h1{font-size:24px;letter-spacing:.5px}
+h2{font-size:19px}
+h3{font-size:16px}
+p{margin:0 0 10px}
+.muted{color:var(--muted);font-size:13.5px}
+.tiny{font-size:12px;color:var(--muted)}
+.card{
+  background:linear-gradient(180deg,var(--card) 0%,var(--card2) 160%);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:16px;
+  margin-bottom:14px;
+  box-shadow:0 10px 30px rgba(0,0,0,.25);
+}
+.btn{
+  display:block;width:100%;padding:14px 16px;margin-top:10px;
+  background:var(--accent);color:#06182a;border:0;border-radius:14px;
+  font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;
+  transition:transform .08s ease,filter .15s ease;
+}
+.btn:active{transform:scale(.98)}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn.soft{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+.btn.violet{background:var(--accent2);color:#150c2e}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.screen{display:none;animation:fade .25s ease}
+.screen.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* 顶部进度 */
+.steps{display:flex;gap:6px;margin-bottom:14px}
+.steps i{flex:1;height:4px;border-radius:9px;background:#222c48}
+.steps i.done{background:var(--accent)}
+.steps i.now{background:var(--accent2)}
+
+/* 量表 */
+.q{padding:12px 0;border-bottom:1px dashed #26314f}
+.q:last-child{border-bottom:0}
+.q p{margin:0 0 8px;font-size:15px}
+.scale{display:flex;gap:6px}
+.scale button{
+  flex:1;padding:9px 0;border-radius:10px;border:1px solid var(--line);
+  background:#131b2e;color:var(--muted);font-size:13px;cursor:pointer;font-family:inherit;
+}
+.scale button.sel{background:var(--accent);color:#06182a;border-color:var(--accent);font-weight:700}
+
+/* 反应板 */
+.pad{
+  height:220px;border-radius:16px;display:flex;align-items:center;justify-content:center;
+  font-size:26px;font-weight:800;cursor:pointer;user-select:none;text-align:center;
+  border:1px solid var(--line);background:#151d31;color:var(--muted);
+  transition:background .05s linear;
+}
+.pad.wait{background:#3b1d2a;color:#fca5a5}
+.pad.go{background:#0f766e;color:#ecfdf5;border-color:#14b8a6}
+.pad.early{background:#4a2b12;color:#fdba74}
+
+/* stroop */
+.stroop-word{
+  height:150px;display:flex;align-items:center;justify-content:center;
+  font-size:64px;font-weight:900;letter-spacing:8px;
+}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ckey{
+  padding:16px 0;border-radius:14px;border:1px solid var(--line);
+  background:#131b2e;color:var(--text);font-size:19px;font-weight:700;cursor:pointer;font-family:inherit;
+}
+.ckey:active{transform:scale(.97)}
+
+/* 数字广度 */
+.digits{
+  height:150px;display:flex;align-items:center;justify-content:center;
+  font-size:66px;font-weight:900;letter-spacing:6px;font-variant-numeric:tabular-nums;
+}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.keypad button{
+  padding:15px 0;border-radius:12px;border:1px solid var(--line);background:#131b2e;
+  color:var(--text);font-size:20px;font-weight:700;cursor:pointer;font-family:inherit;
+}
+.answer{
+  text-align:center;font-size:30px;letter-spacing:8px;min-height:44px;
+  font-variant-numeric:tabular-nums;color:var(--accent)
+}
+
+/* 结果 */
+.score-big{font-size:60px;font-weight:900;line-height:1;letter-spacing:-2px}
+.badge{display:inline-block;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:700}
+.bar{height:10px;border-radius:9px;background:#1e2740;overflow:hidden;margin-top:6px}
+.bar>i{display:block;height:100%;border-radius:9px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.dim{margin:14px 0}
+.dim .top{display:flex;justify-content:space-between;font-size:14px}
+.dim .top b{font-weight:700}
+
+/* 重启 */
+.step-item{display:flex;gap:12px;padding:12px 0;border-bottom:1px dashed #26314f}
+.step-item:last-child{border-bottom:0}
+.step-item .ico{font-size:22px;width:28px;text-align:center;flex:none}
+.step-item .body{flex:1}
+.step-item .body b{font-size:15px}
+.step-item.key{background:rgba(56,189,248,.07);border-radius:12px;padding:12px 10px;border-bottom:0;margin-bottom:6px}
+.pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,.16);color:var(--accent);margin-left:6px}
+
+/* 呼吸圈 */
+.breath-stage{height:260px;display:flex;align-items:center;justify-content:center;position:relative}
+.circle{
+  width:110px;height:110px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#7dd3fc,#0ea5e9 60%,#0369a1);
+  box-shadow:0 0 60px rgba(56,189,248,.35);
+  transition:transform 1s linear;
+  display:flex;align-items:center;justify-content:center;
+  color:#04121f;font-weight:800;font-size:15px;
+}
+.phase{text-align:center;font-size:20px;font-weight:800;margin-top:4px}
+.count{text-align:center;font-size:40px;font-weight:900;font-variant-numeric:tabular-nums}
+
+/* 历史 */
+.hist-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed #26314f;font-size:13.5px}
+.hist-row:last-child{border-bottom:0}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translateX(-50%);
+  background:#0b1224;border:1px solid var(--line);color:var(--text);
+  padding:10px 18px;border-radius:999px;font-size:14px;z-index:99;
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;
+}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(-6px)}
+.center{text-align:center}
+hr{border:0;border-top:1px dashed #26314f;margin:14px 0}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ========== 首页 ========== -->
+<section class="screen on" id="s-home">
+  <div class="card">
+    <h1>🧠 脑雾自测 · 前额叶重启</h1>
+    <p class="muted">用 3 分钟测出你此刻的「脑雾指数」，再按薄弱环节给你一套 12 分钟、可当场执行的前额叶重启流程。</p>
+    <div class="btn" onclick="startTest()">开始测试（约 3 分钟）</div>
+    <div class="btn soft" onclick="show('s-reboot');buildReboot(null)">直接进入重启流程 →</div>
+  </div>
+
+  <div class="card">
+    <h3>会测 4 件事</h3>
+    <div class="step-item"><div class="ico">📝</div><div class="body"><b>主观清晰度</b><div class="tiny">6 题自评：启动困难、找词、走神、记忆</div></div></div>
+    <div class="step-item"><div class="ico">⚡</div><div class="body"><b>反应速度与稳定性</b><div class="tiny">看到绿色就点，5 次，测处理速度和波动</div></div></div>
+    <div class="step-item"><div class="ico">🎨</div><div class="body"><b>抑制控制（Stroop）</b><div class="tiny">只报颜色、不读字——前额叶最直接的负荷</div></div></div>
+    <div class="step-item"><div class="ico">🔢</div><div class="body"><b>工作记忆广度</b><div class="tiny">数字倒背，看你的「内存」还剩多少</div></div></div>
+  </div>
+
+  <div class="card" id="histCard" style="display:none">
+    <h3>历史记录</h3>
+    <div id="histList"></div>
+    <div class="btn ghost" onclick="clearHist()">清空记录</div>
+  </div>
+
+  <p class="tiny center">这是自我观察工具，不是医疗诊断。若脑雾持续数周、伴随头痛发热或明显功能下降，请就医。<br>所有数据只存在你自己的手机里。</p>
+</section>
+
+<!-- ========== 1 量表 ========== -->
+<section class="screen" id="s-survey">
+  <div class="steps"><i class="now"></i><i></i><i></i><i></i></div>
+  <div class="card">
+    <h2>1 / 4 · 此刻的感觉</h2>
+    <p class="muted">凭直觉选，别纠结。说的是<b>现在这一小时</b>，不是最近一个月。</p>
+    <div id="qList"></div>
+  </div>
+  <div class="card">
+    <h3>几个背景（影响建议）</h3>
+    <div id="ctxList"></div>
+  </div>
+  <button class="btn" id="surveyNext" onclick="surveyDone()" disabled>下一步 · 反应速度</button>
+</section>
+
+<!-- ========== 2 反应时 ========== -->
+<section class="screen" id="s-rt">
+  <div class="steps"><i class="done"></i><i class="now"></i><i></i><i></i></div>
+  <div class="card">
+    <h2>2 / 4 · 反应速度</h2>
+    <p class="muted">方块变<b style="color:#34d399">绿</b>就立刻点它。变绿前点了不算，会重来。共 <span id="rtTotal">5</span> 次。</p>
+    <div class="pad" id="rtPad" onpointerdown="rtTap()">点这里开始</div>
+    <div class="center muted" style="margin-top:10px">已完成 <b id="rtCount">0</b> / <span id="rtTotal2">5</span> ｜ 上次 <b id="rtLast">—</b></div>
+  </div>
+</section>
+
+<!-- ========== 3 Stroop ========== -->
+<section class="screen" id="s-stroop">
+  <div class="steps"><i class="done"></i><i class="done"></i><i class="now"></i><i></i></div>
+  <div class="card" id="stroopIntro">
+    <h2>3 / 4 · 抑制控制</h2>
+    <p class="muted">屏幕会出现一个<b>颜色词</b>。请只看<b style="color:var(--accent)">字的颜色</b>，忽略它写的是什么字，然后点对应按钮。</p>
+    <p class="muted">例：<b style="color:#3b82f6">红</b> —— 它是蓝色的字，所以点「蓝」。越快越好，但别乱点。24 题。</p>
+    <button class="btn" onclick="stroopStart()">开始</button>
+  </div>
+  <div class="card" id="stroopRun" style="display:none">
+    <div class="tiny center" id="stroopProg">1 / 24</div>
+    <div class="stroop-word" id="stroopWord">红</div>
+    <div class="grid2" id="stroopKeys"></div>
+  </div>
+</section>
+
+<!-- ========== 4 工作记忆 ========== -->
+<section class="screen" id="s-wm">
+  <div class="steps"><i class="done"></i><i class="done"></i><i class="done"></i><i class="now"></i></div>
+  <div class="card" id="wmIntro">
+    <h2>4 / 4 · 工作记忆</h2>
+    <p class="muted">屏幕逐个闪出数字，结束后请<b style="color:var(--accent)">倒着</b>输入。<br>例：看到 <b>3 · 8 · 1</b>，输入 <b>1 8 3</b>。</p>
+    <p class="muted">从 3 位开始，答对就变长。同一长度连错两次即结束。</p>
+    <button class="btn" onclick="wmStart()">开始</button>
+  </div>
+  <div class="card" id="wmRun" style="display:none">
+    <div class="tiny center" id="wmInfo">记住顺序…</div>
+    <div class="digits" id="wmDigits">—</div>
+    <div id="wmInput" style="display:none">
+      <div class="answer" id="wmAnswer">&nbsp;</div>
+      <div class="keypad" style="margin-top:10px">
+        <button onclick="wmKey('1')">1</button><button onclick="wmKey('2')">2</button><button onclick="wmKey('3')">3</button>
+        <button onclick="wmKey('4')">4</button><button onclick="wmKey('5')">5</button><button onclick="wmKey('6')">6</button>
+        <button onclick="wmKey('7')">7</button><button onclick="wmKey('8')">8</button><button onclick="wmKey('9')">9</button>
+        <button onclick="wmDel()">⌫</button><button onclick="wmKey('0')">0</button><button onclick="wmSubmit()">✓</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 结果 ========== -->
+<section class="screen" id="s-result">
+  <div class="card center">
+    <div class="muted">脑雾指数</div>
+    <div class="score-big" id="fogScore">—</div>
+    <div id="fogBadge"></div>
+    <p class="muted" style="margin-top:10px" id="fogSummary"></p>
+  </div>
+
+  <div class="card">
+    <h3>四个维度（越长 = 越受影响）</h3>
+    <div id="dims"></div>
+    <p class="tiny" id="rawLine" style="margin-top:12px"></p>
+  </div>
+
+  <div class="card">
+    <h3>读你的数据</h3>
+    <div id="interp"></div>
+  </div>
+
+  <button class="btn violet" onclick="buildReboot(RESULT);show('s-reboot')">看我的前额叶重启方案 →</button>
+  <button class="btn ghost" onclick="show('s-home');renderHist()">回首页</button>
+</section>
+
+<!-- ========== 重启方案 ========== -->
+<section class="screen" id="s-reboot">
+  <div class="card">
+    <h1>⚡ 前额叶重启</h1>
+    <p class="muted" id="rebootLead">前额叶不是靠「加油打气」重启的，而是靠<b>改变身体状态</b>：呼吸→唤醒→血流→卸载内存→单任务启动。整套 12 分钟。</p>
+    <button class="btn" id="guideBtn" onclick="startGuided()">▶ 跟着做（引导计时）</button>
+  </div>
+
+  <div class="card">
+    <h3>为你排的顺序</h3>
+    <p class="tiny" id="whyOrder">按你的薄弱环节排序，前 2 步最关键。</p>
+    <div id="rebootSteps"></div>
+  </div>
+
+  <div class="card">
+    <h3>今天别做的三件事</h3>
+    <div class="step-item"><div class="ico">🚫</div><div class="body"><b>别用刷手机当休息</b><div class="tiny">短视频让多巴胺基线抬高，休息完反而更难启动。休息要「无输入」。</div></div></div>
+    <div class="step-item"><div class="ico">🚫</div><div class="body"><b>别在脑雾时开新坑</b><div class="tiny">前额叶带宽低的时候做决策，成本最高。只做已经决定好的事。</div></div></div>
+    <div class="step-item"><div class="ico">🚫</div><div class="body"><b>别靠第 3 杯咖啡硬撑</b><div class="tiny">腺苷还在累积，咖啡因只是遮住它。下午过量还会毁掉今晚的深睡，明天更雾。</div></div></div>
+  </div>
+
+  <button class="btn soft" onclick="startRetest()">重启完成，复测一下 →</button>
+  <button class="btn ghost" onclick="show('s-home');renderHist()">回首页</button>
+</section>
+
+<!-- ========== 引导计时 ========== -->
+<section class="screen" id="s-guided">
+  <div class="card center">
+    <div class="tiny" id="gStepNo">第 1 步 / 共 6 步</div>
+    <h2 id="gTitle" style="margin-top:6px">生理性叹息</h2>
+    <div class="breath-stage">
+      <div class="circle" id="gCircle"><span id="gCircleTxt"></span></div>
+    </div>
+    <div class="phase" id="gPhase">准备</div>
+    <div class="count" id="gCount">60</div>
+    <p class="muted" id="gDesc" style="margin-top:10px"></p>
+    <button class="btn soft" id="gNextBtn" onclick="gSkip()">跳过这步 →</button>
+    <button class="btn ghost" onclick="gStop()">退出引导</button>
+  </div>
+</section>
+
+<!-- ========== 复测 ========== -->
+<section class="screen" id="s-retest">
+  <div class="card center">
+    <h2>复测完成</h2>
+    <div class="score-big" id="reDelta">—</div>
+    <p class="muted" id="reText"></p>
+  </div>
+  <div class="card">
+    <div class="dim"><div class="top"><span>反应速度</span><b id="reRt"></b></div></div>
+    <div class="dim"><div class="top"><span>抑制控制</span><b id="reSt"></b></div></div>
+    <p class="tiny" id="reHint"></p>
+  </div>
+  <button class="btn" onclick="show('s-home');renderHist()">完成</button>
+</section>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   工具
+   ============================================================ */
+const $ = id => document.getElementById(id);
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  $(id).classList.add('on');
+  window.scrollTo(0,0);
+}
+let toastTimer=null;
+function toast(msg){
+  const t=$('toast'); t.textContent=msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('on'),1500);
+}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+// 把 v 从 [lo,hi] 线性映射到 0-100，并裁剪
+const mapScore=(v,lo,hi)=>clamp((v-lo)/(hi-lo)*100,0,100);
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const sd=a=>{const m=mean(a);return Math.sqrt(mean(a.map(x=>(x-m)**2)));};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const fmtTime=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function buzz(ms){ try{ navigator.vibrate&&navigator.vibrate(ms); }catch(e){} }
+// 引导过程中别让屏幕熄掉（浏览器不支持就静默跳过）
+let wakeLock=null;
+async function keepAwake(on){
+  try{
+    if(on&&!wakeLock&&'wakeLock' in navigator){
+      wakeLock=await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release',()=>{wakeLock=null;});
+    }else if(!on&&wakeLock){ await wakeLock.release(); wakeLock=null; }
+  }catch(e){ wakeLock=null; }
+}
+
+/* ============================================================
+   状态
+   ============================================================ */
+let RESULT=null;      // 本次完整结果
+let RETEST_BASE=null; // 复测基线 {rt, interference}
+
+/* ============================================================
+   1. 主观量表
+   ============================================================ */
+const QUESTIONS=[
+  '要开始一件事时，我卡在「就是动不了」的状态',
+  '话到嘴边想不起那个词，或说话比平时费劲',
+  '读完一段话，发现自己完全没读进去',
+  '刚想做的事，转头就忘了是什么',
+  '脑子像隔着一层毛玻璃，不清晰',
+  '同时想两件事就很吃力，只能一件一件来'
+];
+const SCALE=['完全没有','偶尔','有点','明显','非常严重'];
+const CONTEXT=[
+  {id:'sleep', q:'昨晚睡了多久？', opts:['7 小时以上','6-7 小时','不到 6 小时']},
+  {id:'focus', q:'已经连续用脑多久没真正休息？', opts:['不到 1 小时','1-2 小时','超过 2 小时']},
+  {id:'move',  q:'今天动过身体吗？', opts:['运动过','走动过一些','基本坐着没动']},
+  {id:'fuel',  q:'水和饭呢？', opts:['都正常','少一样','又渴又饿 / 刚吃太撑']}
+];
+const answers=new Array(QUESTIONS.length).fill(null);
+const ctxAns={};
+
+function buildSurvey(){
+  $('qList').innerHTML=QUESTIONS.map((q,i)=>`
+    <div class="q">
+      <p>${i+1}. ${q}</p>
+      <div class="scale">${SCALE.map((s,v)=>
+        `<button id="q${i}v${v}" onclick="pick(${i},${v})">${s}</button>`).join('')}
+      </div>
+    </div>`).join('');
+  $('ctxList').innerHTML=CONTEXT.map(c=>`
+    <div class="q">
+      <p>${c.q}</p>
+      <div class="scale">${c.opts.map((s,v)=>
+        `<button id="c_${c.id}_${v}" onclick="pickCtx('${c.id}',${v})">${s}</button>`).join('')}
+      </div>
+    </div>`).join('');
+}
+function pick(i,v){
+  answers[i]=v;
+  SCALE.forEach((_,k)=>$('q'+i+'v'+k).classList.toggle('sel',k===v));
+  checkSurvey();
+}
+function pickCtx(id,v){
+  ctxAns[id]=v;
+  const c=CONTEXT.find(x=>x.id===id);
+  c.opts.forEach((_,k)=>$('c_'+id+'_'+k).classList.toggle('sel',k===v));
+  checkSurvey();
+}
+function checkSurvey(){
+  const ok=answers.every(a=>a!==null)&&CONTEXT.every(c=>ctxAns[c.id]!==undefined);
+  $('surveyNext').disabled=!ok;
+}
+function startTest(){
+  answers.fill(null);
+  CONTEXT.forEach(c=>delete ctxAns[c.id]);
+  RT.quick=false; RT.total=5; STR.total=24;
+  RT.data=[]; STR.data=[]; WM.span=0;
+  buildSurvey();
+  $('surveyNext').disabled=true;
+  show('s-survey');
+}
+function surveyDone(){ show('s-rt'); rtReset(); }
+
+/* ============================================================
+   2. 反应时
+   ============================================================ */
+const RT={total:5,data:[],state:'idle',t0:0,timer:null,quick:false};
+function rtReset(){
+  RT.data=[]; RT.state='idle';
+  clearTimeout(RT.timer);
+  $('rtPad').className='pad';
+  $('rtPad').textContent='点这里开始';
+  $('rtCount').textContent='0';
+  $('rtTotal').textContent=RT.total;
+  $('rtTotal2').textContent=RT.total;
+  $('rtLast').textContent='—';
+}
+function rtArm(){
+  RT.state='wait';
+  const pad=$('rtPad');
+  pad.className='pad wait';
+  pad.textContent='等绿色…';
+  clearTimeout(RT.timer);
+  RT.timer=setTimeout(()=>{
+    RT.state='go';
+    RT.t0=performance.now();
+    pad.className='pad go';
+    pad.textContent='点！';
+  },1200+Math.random()*2800);
+}
+function rtTap(){
+  const pad=$('rtPad');
+  if(RT.state==='idle'){ rtArm(); return; }
+  if(RT.state==='wait'){
+    clearTimeout(RT.timer);
+    RT.state='pause';
+    pad.className='pad early';
+    pad.textContent='太早了，这次不算';
+    setTimeout(rtArm,900);
+    return;
+  }
+  if(RT.state==='go'){
+    const rt=performance.now()-RT.t0;
+    RT.data.push(rt);
+    $('rtCount').textContent=RT.data.length;
+    $('rtLast').textContent=Math.round(rt)+' ms';
+    if(RT.data.length>=RT.total){
+      RT.state='done';
+      pad.className='pad';
+      pad.textContent='完成 ✓';
+      setTimeout(()=>{
+        if(RT.quick){ show('s-stroop'); stroopPrepQuick(); }
+        else show('s-stroop');
+      },600);
+    }else{
+      RT.state='pause';
+      pad.className='pad';
+      pad.textContent=Math.round(rt)+' ms';
+      setTimeout(rtArm,800);
+    }
+  }
+}
+
+/* ============================================================
+   3. Stroop
+   ============================================================ */
+const COLORS=[
+  {name:'红',hex:'#ef4444'},
+  {name:'黄',hex:'#eab308'},
+  {name:'蓝',hex:'#3b82f6'},
+  {name:'绿',hex:'#22c55e'}
+];
+const STR={trials:[],i:0,t0:0,data:[],timer:null,total:24};
+
+function buildStroopTrials(n){
+  const list=[];
+  for(let k=0;k<n/2;k++){                      // 一致：字义 = 墨色
+    const c=COLORS[k%4];
+    list.push({word:c.name,ink:c,cong:true});
+  }
+  for(let k=0;k<n/2;k++){                      // 冲突：字义 ≠ 墨色
+    const w=COLORS[k%4];
+    const others=COLORS.filter(c=>c.name!==w.name);
+    list.push({word:w.name,ink:others[Math.floor(Math.random()*3)],cong:false});
+  }
+  return shuffle(list);
+}
+function stroopPrepQuick(){ STR.total=12; $('stroopIntro').style.display='block'; $('stroopRun').style.display='none'; }
+function stroopStart(){
+  STR.trials=buildStroopTrials(STR.total);
+  STR.i=0; STR.data=[];
+  $('stroopIntro').style.display='none';
+  $('stroopRun').style.display='block';
+  $('stroopKeys').innerHTML=COLORS.map((c,i)=>
+    `<button class="ckey" onclick="stroopAns(${i})">${c.name}</button>`).join('');
+  stroopNext();
+}
+function stroopNext(){
+  clearTimeout(STR.timer);
+  if(STR.i>=STR.trials.length){ stroopDone(); return; }
+  const t=STR.trials[STR.i];
+  $('stroopProg').textContent=(STR.i+1)+' / '+STR.trials.length;
+  const w=$('stroopWord');
+  w.textContent=t.word;
+  w.style.color=t.ink.hex;
+  STR.t0=performance.now();
+  STR.timer=setTimeout(()=>{                    // 3 秒未答记为错
+    STR.data.push({rt:3000,ok:false,cong:t.cong});
+    STR.i++; stroopNext();
+  },3000);
+}
+function stroopAns(idx){
+  if(STR.i>=STR.trials.length) return;
+  clearTimeout(STR.timer);
+  const t=STR.trials[STR.i];
+  const rt=performance.now()-STR.t0;
+  const ok=COLORS[idx].name===t.ink.name;
+  STR.data.push({rt,ok,cong:t.cong});
+  STR.i++;
+  const w=$('stroopWord');
+  w.textContent=ok?'·':'✕';
+  w.style.color=ok?'#334155':'#f87171';
+  setTimeout(stroopNext,180);
+}
+function stroopDone(){
+  if(RT.quick){ finishRetest(); return; }
+  show('s-wm');
+  $('wmIntro').style.display='block';
+  $('wmRun').style.display='none';
+}
+
+/* ============================================================
+   4. 数字倒背广度
+   ============================================================ */
+const WM={len:3,maxLen:8,fails:0,seq:[],input:'',span:0,busy:false};
+function wmStart(){
+  WM.len=3; WM.fails=0; WM.span=0; WM.input='';
+  $('wmIntro').style.display='none';
+  $('wmRun').style.display='block';
+  wmPlay();
+}
+function wmPlay(){
+  WM.busy=true;
+  WM.input='';
+  WM.seq=[];
+  for(let i=0;i<WM.len;i++){
+    let d;
+    do{ d=Math.floor(Math.random()*10); }while(i>0&&d===WM.seq[i-1]);
+    WM.seq.push(d);
+  }
+  $('wmInput').style.display='none';
+  $('wmInfo').textContent=WM.len+' 位数字 · 记住后倒着输入';
+  $('wmAnswer').textContent=' ';
+  const box=$('wmDigits');
+  let i=0;
+  box.textContent='准备';
+  setTimeout(function tick(){
+    if(i>=WM.seq.length){
+      box.textContent='↩︎';
+      $('wmInfo').textContent='请倒着输入这 '+WM.len+' 个数字';
+      $('wmInput').style.display='block';
+      WM.busy=false;
+      return;
+    }
+    box.textContent=WM.seq[i];
+    i++;
+    setTimeout(()=>{ box.textContent=' '; setTimeout(tick,220); },680);
+  },700);
+}
+function wmKey(d){
+  if(WM.busy) return;
+  if(WM.input.length>=WM.len) return;
+  WM.input+=d;
+  $('wmAnswer').textContent=WM.input.split('').join(' ');
+}
+function wmDel(){
+  if(WM.busy) return;
+  WM.input=WM.input.slice(0,-1);
+  $('wmAnswer').textContent=WM.input.split('').join(' ')||' ';
+}
+function wmSubmit(){
+  if(WM.busy) return;
+  if(WM.input.length!==WM.len){ toast('还差 '+(WM.len-WM.input.length)+' 位'); return; }
+  const correct=WM.seq.slice().reverse().join('');
+  if(WM.input===correct){
+    WM.span=WM.len;
+    WM.fails=0;
+    toast('对了 ✓');
+    if(WM.len>=WM.maxLen){ wmDone(); return; }
+    WM.len++;
+    setTimeout(wmPlay,700);
+  }else{
+    WM.fails++;
+    toast(WM.fails>=2?'结束':'错了，同长度再来一次');
+    if(WM.fails>=2){ wmDone(); return; }
+    setTimeout(wmPlay,900);
+  }
+}
+function wmDone(){ computeResult(); show('s-result'); }
+
+/* ============================================================
+   计分
+   ============================================================ */
+function stroopStats(data){
+  const valid=data.filter(d=>d.rt<3000);
+  const cong=valid.filter(d=>d.cong&&d.ok).map(d=>d.rt);
+  const inc =valid.filter(d=>!d.cong&&d.ok).map(d=>d.rt);
+  const errRate=data.length?data.filter(d=>!d.ok).length/data.length:0;
+  const mc=cong.length?mean(cong):null;
+  const mi=inc.length?mean(inc):null;
+  // 两侧都有正确作答才算干扰效应；否则用错误率兜底
+  const interference=(mc!==null&&mi!==null)?(mi-mc):null;
+  return {mc,mi,interference,errRate,accRate:1-errRate};
+}
+function computeResult(){
+  // ── 主观 0-100
+  const subRaw=answers.reduce((a,b)=>a+b,0);
+  const subjective=subRaw/(QUESTIONS.length*4)*100;
+
+  // ── 注意/速度 0-100（慢=高分，抖=高分）
+  const rtMean=mean(RT.data), rtSd=sd(RT.data);
+  const speedScore=mapScore(rtMean,230,520);
+  const stabScore =mapScore(rtSd,25,130);
+  const attention=speedScore*0.65+stabScore*0.35;
+
+  // ── 抑制控制 0-100
+  const s=stroopStats(STR.data);
+  const interfScore=s.interference!==null?mapScore(s.interference,0,260):50;
+  const errScore=mapScore(s.errRate,0.02,0.30);
+  const inhibition=s.interference!==null
+      ? interfScore*0.7+errScore*0.3
+      : errScore;                       // 极端情况：全错，用错误率代表
+
+  // ── 工作记忆 0-100（span 高=低分）
+  const span=WM.span||2;
+  const workingMem=mapScore(7-span,0,4);
+
+  const fog=Math.round(
+    subjective*0.30 + attention*0.25 + inhibition*0.25 + workingMem*0.20
+  );
+
+  RESULT={
+    ts:Date.now(),
+    fog,
+    dims:{subjective,attention,inhibition,workingMem},
+    raw:{rtMean,rtSd,span,
+         interference:s.interference,acc:s.accRate,
+         congRT:s.mc,incRT:s.mi,subRaw},
+    ctx:{...ctxAns}
+  };
+  saveHist(RESULT);
+  renderResult(RESULT);
+}
+function grade(f){
+  if(f<25) return {t:'状态清醒',c:'#34d399',d:'前额叶在线。这是你今天最该拿来做难事的时间段。'};
+  if(f<45) return {t:'轻度脑雾',c:'#fbbf24',d:'还能干活，但复杂决策会打折。先做 5 分钟重启，再进最难的那件事。'};
+  if(f<65) return {t:'中度脑雾',c:'#fb923c',d:'前额叶带宽明显不足。别硬扛，走一遍重启，然后只留一个任务。'};
+  return {t:'重度脑雾',c:'#f87171',d:'这个状态下做决策和写复杂东西是浪费。优先处理身体：睡眠、进食、光照、走动。'};
+}
+const DIM_LABEL={
+  subjective:['主观清晰度','你自己感觉到的雾'],
+  attention:['注意与速度','处理速度和稳定性'],
+  inhibition:['抑制控制','排除干扰的能力（前额叶核心）'],
+  workingMem:['工作记忆','脑子里能同时端住的信息量']
+};
+function renderResult(r){
+  const g=grade(r.fog);
+  $('fogScore').textContent=r.fog;
+  $('fogScore').style.color=g.c;
+  $('fogBadge').innerHTML=`<span class="badge" style="background:${g.c}22;color:${g.c}">${g.t}</span>`;
+  $('fogSummary').textContent=g.d;
+
+  $('dims').innerHTML=Object.keys(DIM_LABEL).map(k=>{
+    const v=Math.round(r.dims[k]);
+    const c=v<25?'#34d399':v<50?'#fbbf24':v<70?'#fb923c':'#f87171';
+    return `<div class="dim">
+      <div class="top"><span>${DIM_LABEL[k][0]}</span><b style="color:${c}">${v}</b></div>
+      <div class="bar"><i style="width:${v}%;background:${c}"></i></div>
+      <div class="tiny">${DIM_LABEL[k][1]}</div>
+    </div>`;
+  }).join('');
+
+  const raw=r.raw;
+  $('rawLine').innerHTML=
+    `原始数据：平均反应 <b>${Math.round(raw.rtMean)} ms</b>（波动 ±${Math.round(raw.rtSd)}）｜ `+
+    `Stroop 正确率 <b>${Math.round(raw.acc*100)}%</b>`+
+    (raw.interference!==null?`，干扰效应 <b>${Math.round(raw.interference)} ms</b>`:'')+
+    `｜ 倒背广度 <b>${raw.span} 位</b>`;
+
+  // 解读
+  const it=[];
+  const d=r.dims;
+  if(d.subjective-Math.max(d.attention,d.inhibition,d.workingMem)>25)
+    it.push(['🫥','感觉比表现更差','你的客观成绩其实还行，但主观很雾。这种落差通常指向睡眠债、情绪负荷或单纯的「厌倦」，而不是认知能力掉了。别加压，先补休息和动机，而不是逼自己更专注。']);
+  if(Math.max(d.attention,d.inhibition,d.workingMem)-d.subjective>25)
+    it.push(['⚠️','表现比感觉更差','你自我感觉良好，但客观指标已经掉下来了——这是长时间高负荷后最危险的区间：人会高估自己，做出平时不会做的决策。今天别签重要的字。']);
+  if(d.attention>=55)
+    it.push(['🐢','处理速度慢、忽快忽慢','反应波动大是唤醒不足的典型信号（困、缺氧、久坐、脱水）。这一类靠「集中注意力」没用，得靠身体：起身活动、冷刺激、强光。']);
+  if(d.inhibition>=55)
+    it.push(['🎯','抑制控制吃紧','Stroop 干扰大 = 前额叶压不住自动反应。这时你会更容易被消息、噪音、突然的念头带走。解法是砍掉干扰源本身，而不是靠意志力硬压。']);
+  if(d.workingMem>=55)
+    it.push(['📥','内存快满了','倒背广度偏低，说明脑子里塞了太多待办。最有效的一招是「外化」：把所有悬着的事写到纸上/备忘录里，脑子只留正在做的这一件。']);
+  if(r.ctx.sleep===2)
+    it.push(['🛌','睡眠不足 6 小时','这基本决定了今天的上限。任何重启手段都只是让你「勉强可用」，真正的修复只有今晚早睡。今天把难度最高的事往后挪。']);
+  if(r.ctx.focus===2)
+    it.push(['⏳','连续用脑超过 2 小时','注意力本来就有周期（约 90 分钟）。这个分数很可能不是你的「能力」，只是该休息了。先休 10 分钟无输入的息，再复测。']);
+  if(r.ctx.move===2)
+    it.push(['🪑','今天几乎没动','久坐会直接压低脑血流和去甲肾上腺素。2 分钟的深蹲/爬楼，对清晰度的即时收益通常大于一杯咖啡。']);
+  if(r.ctx.fuel===2)
+    it.push(['💧','缺水或血糖不稳','脱水 2% 就足以让注意力和短期记忆明显下降。先喝 250-500ml 水再谈其他。']);
+  if(!it.length){
+    const top=Object.keys(d).sort((a,b)=>d[b]-d[a])[0];
+    if(d[top]>=35)
+      it.push(['🔍','没有明显短板，但'+DIM_LABEL[top][0]+'相对最弱',
+        '整体在合理范围内，四项里这一项相对吃紧。不用大动干戈，做前两步重启就够，然后直接开工。']);
+    else
+      it.push(['✅','各项都在合理范围','没有明显短板。把这段状态用在最难的一件事上，而不是回消息。']);
+  }
+
+  $('interp').innerHTML=it.map(x=>
+    `<div class="step-item"><div class="ico">${x[0]}</div><div class="body"><b>${x[1]}</b><div class="tiny">${x[2]}</div></div></div>`
+  ).join('');
+}
+
+/* ============================================================
+   重启方案
+   ============================================================ */
+const STEPS={
+  sigh:{ico:'🌬️',title:'生理性叹息 ×5',sec:60,tag:'最快见效',
+    desc:'用鼻子吸一口气，不呼出、再补吸一小口，然后用嘴长长地吐干净。重复 5 次。这是已知下调交感神经最快的方式，30 秒内心率就会降下来。',
+    guide:'sigh'},
+  box:{ico:'🧊',title:'盒式呼吸 4-4-4-4',sec:96,tag:'稳前额叶',
+    desc:'吸 4 秒 → 屏 4 秒 → 呼 4 秒 → 屏 4 秒，做 6 轮。规律的慢呼吸提升心率变异性，直接对应前额叶的自控能力。',
+    guide:'box'},
+  move:{ico:'🏃',title:'身体激活 90 秒',sec:90,tag:'提唤醒',
+    desc:'站起来：开合跳 / 深蹲 / 原地高抬腿 / 爬两层楼，任选，做到微微喘。目标是把心率抬起来，让脑血流和去甲肾上腺素一起上来。',
+    guide:'timer'},
+  cold:{ico:'💦',title:'冷刺激 30 秒',sec:30,tag:'提警觉',
+    desc:'冷水洗脸，或让冷水冲手腕内侧 30 秒。刺激潜水反射，警觉度会立刻上一个台阶。没条件就开窗吹冷风。',
+    guide:'timer'},
+  light:{ico:'☀️',title:'看远处的光 2 分钟',sec:120,tag:'调节律',
+    desc:'走到窗边或户外，看向 5 米以外（最好是天空）。强光提升警觉，远视让眼外肌放松，是最省力的「脑休息」。别在这 2 分钟里看手机。',
+    guide:'timer'},
+  dump:{ico:'📝',title:'脑内倾倒 2 分钟',sec:120,tag:'清内存',
+    desc:'拿纸或备忘录，把此刻所有悬在脑子里的事全部写下来，不排序不判断，写到空为止。然后圈出<b>唯一一件</b>现在要做的。工作记忆被占满时，这一步比任何提神手段都管用。',
+    guide:'timer'},
+  water:{ico:'🥤',title:'补水 + 蛋白',sec:30,tag:'供能',
+    desc:'250-500ml 水。饿的话吃点蛋白或坚果，别吃精制糖——血糖尖峰后的回落会让脑雾加倍。',
+    guide:'timer'},
+  single:{ico:'🎯',title:'单任务启动 · 前 5 分钟',sec:0,tag:'收尾',
+    desc:'手机调勿扰、扣屏幕朝下、关掉所有多余标签页。只做刚才圈出的那一件，先干 5 分钟——启动的阻力永远集中在前 5 分钟。',
+    guide:'none'}
+};
+let REBOOT_ORDER=['sigh','box','move','light','dump','single'];
+
+function buildReboot(r){
+  // order 只排「前置步骤」，single（单任务启动）永远留在最后
+  let order, why;
+  if(!r){
+    order=['sigh','box','move','light','dump'];
+    why='通用顺序：先降交感 → 再提唤醒 → 清内存 → 最后单任务启动。';
+  }else{
+    const d=r.dims;
+    const weak=Object.keys(d).sort((a,b)=>d[b]-d[a])[0];
+    if(weak==='attention'){
+      order=['move','light','sigh','dump'];
+      why='你的短板是<b>速度与稳定性</b>——这是唤醒不足，所以先用身体把唤醒拉起来，再谈专注。';
+    }else if(weak==='inhibition'){
+      order=['box','sigh','dump','light','move'];
+      why='你的短板是<b>抑制控制</b>——先用慢呼吸把自控系统稳住，并清掉抢占注意力的杂念，再开始。';
+    }else if(weak==='workingMem'){
+      order=['dump','box','move','light'];
+      why='你的短板是<b>工作记忆</b>——内存满了，第一步必须是把脑子里的东西倒到纸上，而不是提神。';
+    }else{
+      order=['light','move','sigh','dump'];
+      why='客观表现尚可、主观很雾——更像疲劳和动机问题。先离开屏幕、动一动、补能量，别急着灌咖啡。';
+    }
+    // 背景因素补步骤：缺水补能量、睡不够加冷刺激
+    if(r.ctx.fuel===2&&!order.includes('water')){ order.splice(2,0,'water'); why+='因为你说又渴又饿，中间加了补水补能量。'; }
+    if(r.ctx.sleep===2&&!order.includes('cold')){ order.splice(1,0,'cold'); why+='睡眠不足 6 小时，额外加了冷刺激提警觉——但它只是撑住，补觉才是真解。'; }
+    order=order.slice(0,5);
+  }
+  REBOOT_ORDER=order.concat('single');
+  $('whyOrder').innerHTML=why;
+  $('rebootSteps').innerHTML=REBOOT_ORDER.map((k,i)=>{
+    const s=STEPS[k];
+    return `<div class="step-item ${i<2?'key':''}">
+      <div class="ico">${s.ico}</div>
+      <div class="body">
+        <b>${i+1}. ${s.title}</b><span class="pill">${s.tag}</span>
+        <div class="tiny">${s.desc}</div>
+      </div></div>`;
+  }).join('');
+  const guided=Math.round(REBOOT_ORDER.reduce((a,k)=>a+STEPS[k].sec,0)/60); // 有计时的部分
+  $('guideBtn').textContent=`▶ 跟着做（引导计时 ${guided} 分钟）`;
+  $('rebootLead').innerHTML='前额叶不是靠「加油打气」重启的，而是靠<b>改变身体状态</b>：降交感 → 提唤醒 → 清内存 → 单任务启动。引导部分约 '+guided+' 分钟，最后再花 5 分钟启动那一件事。';
+}
+
+/* ============================================================
+   引导计时
+   ============================================================ */
+const G={idx:0,left:0,timer:null,phaseTimer:null,done:false};
+function startGuided(){ G.idx=0; show('s-guided'); keepAwake(true); gRun(); }
+function gStop(){
+  clearInterval(G.timer); clearTimeout(G.phaseTimer);
+  keepAwake(false);
+  $('gCircle').style.transform='scale(1)';
+  show('s-reboot');
+}
+function gSkip(){
+  if(G.done){ gStop(); return; }
+  clearInterval(G.timer); clearTimeout(G.phaseTimer);
+  G.idx++; gRun();
+}
+function gRun(){
+  clearInterval(G.timer); clearTimeout(G.phaseTimer);
+  if(G.idx>=REBOOT_ORDER.length){
+    keepAwake(false);
+    buzz([80,80,160]);
+    $('gTitle').textContent='重启完成 ✓';
+    $('gPhase').textContent='现在，只做那一件事';
+    $('gCount').textContent='';
+    $('gDesc').textContent='别回来刷这个页面。5 分钟后如果想知道有没有用，再回来复测。';
+    $('gStepNo').textContent='';
+    $('gCircle').style.transform='scale(1)';
+    $('gCircleTxt').textContent='GO';
+    $('gNextBtn').textContent='返回方案 →';
+    G.done=true;
+    return;
+  }
+  G.done=false;
+  const key=REBOOT_ORDER[G.idx], s=STEPS[key];
+  $('gStepNo').textContent=`第 ${G.idx+1} 步 / 共 ${REBOOT_ORDER.length} 步`;
+  $('gTitle').textContent=s.ico+' '+s.title;
+  $('gDesc').innerHTML=s.desc;
+  $('gCircleTxt').textContent='';
+  if(s.guide==='none'||s.sec===0){
+    $('gPhase').textContent='开始做';
+    $('gCount').textContent='—';
+    $('gCircle').style.transform='scale(1.1)';
+    $('gNextBtn').textContent='做完了 →';
+    return;
+  }
+  $('gNextBtn').textContent='跳过这步 →';
+  G.left=s.sec;
+  $('gCount').textContent=fmtTime(G.left);
+  if(s.guide==='box') boxBreath();
+  else if(s.guide==='sigh') sighBreath();
+  else { $('gPhase').textContent='计时中'; $('gCircle').style.transform='scale(1.25)'; }
+
+  G.timer=setInterval(()=>{
+    G.left--;
+    $('gCount').textContent=fmtTime(Math.max(0,G.left));
+    if(G.left<=0){
+      clearInterval(G.timer); clearTimeout(G.phaseTimer);
+      buzz(120);
+      toast('这一步完成');
+      G.idx++;
+      setTimeout(gRun,500);
+    }
+  },1000);
+}
+// 盒式呼吸：4-4-4-4 循环
+function boxBreath(){
+  const seq=[['吸气',4,1.6],['屏住',4,1.6],['呼气',4,1],['屏住',4,1]];
+  let i=0;
+  const c=$('gCircle');
+  (function step(){
+    const [label,sec,scale]=seq[i%4];
+    $('gPhase').textContent=label;
+    c.style.transition=`transform ${sec}s linear`;
+    c.style.transform=`scale(${scale})`;
+    i++;
+    G.phaseTimer=setTimeout(step,sec*1000);
+  })();
+}
+// 生理性叹息：双吸 + 长呼
+function sighBreath(){
+  const seq=[['吸气',2,1.45],['再补吸一口',1,1.7],['长长吐出',5,1],['自然呼吸',2,1]];
+  let i=0;
+  const c=$('gCircle');
+  (function step(){
+    const [label,sec,scale]=seq[i%4];
+    $('gPhase').textContent=label;
+    c.style.transition=`transform ${sec}s ${label==='长长吐出'?'ease-out':'ease-in'}`;
+    c.style.transform=`scale(${scale})`;
+    i++;
+    G.phaseTimer=setTimeout(step,sec*1000);
+  })();
+}
+
+/* ============================================================
+   复测
+   ============================================================ */
+function startRetest(){
+  if(!RESULT){ toast('先做一次完整测试才能对比'); return; }
+  RETEST_BASE={
+    rtMean:RESULT.raw.rtMean,
+    interference:RESULT.raw.interference,
+    acc:RESULT.raw.acc
+  };
+  RT.quick=true; RT.total=5; STR.total=12;
+  rtReset();
+  $('stroopIntro').style.display='block';
+  $('stroopRun').style.display='none';
+  show('s-rt');
+}
+function finishRetest(){
+  const rtMean=mean(RT.data);
+  const s=stroopStats(STR.data);
+  const dRt=RETEST_BASE.rtMean-rtMean;                       // 正 = 变快
+  const dIn=(RETEST_BASE.interference!==null&&s.interference!==null)
+      ? RETEST_BASE.interference-s.interference : null;      // 正 = 干扰变小
+
+  const before=mapScore(RETEST_BASE.rtMean,230,520)*0.5+
+               mapScore(RETEST_BASE.interference??130,0,260)*0.5;
+  const after =mapScore(rtMean,230,520)*0.5+
+               mapScore(s.interference??130,0,260)*0.5;
+  const delta=Math.round(before-after);                      // 正 = 变好
+
+  $('reDelta').textContent=(delta>0?'↑ ':delta<0?'↓ ':'· ')+Math.abs(delta);
+  $('reDelta').style.color=delta>=5?'#34d399':delta<=-5?'#f87171':'#fbbf24';
+  $('reText').textContent=
+    delta>=10?'明显变好。这套流程对你有效，记住它——下次雾起来直接执行，别再靠意志力。':
+    delta>=3 ?'有改善。幅度不大但方向对，通常再加一次身体激活会更明显。':
+    delta>-3 ?'基本没变。可能是重启做得太轻，也可能你的问题在睡眠/进食这类更底层的地方——那不是 12 分钟能补的。':
+              '反而更差了。真实原因通常是：本来就该休息了，硬做只会更差。停下来，去躺 20 分钟或去睡觉。';
+
+  $('reRt').innerHTML=`${Math.round(RETEST_BASE.rtMean)} → ${Math.round(rtMean)} ms `+
+    `<span style="color:${dRt>0?'#34d399':'#f87171'}">(${dRt>0?'快':'慢'} ${Math.abs(Math.round(dRt))}ms)</span>`;
+  $('reSt').innerHTML=dIn===null?'数据不足':
+    `${Math.round(RETEST_BASE.interference)} → ${Math.round(s.interference)} ms `+
+    `<span style="color:${dIn>0?'#34d399':'#f87171'}">(干扰${dIn>0?'变小':'变大'} ${Math.abs(Math.round(dIn))}ms)</span>`;
+  $('reHint').textContent='注意：第二次做同样的任务本身就会快一点（练习效应），所以只有提升明显（≥10）才算真的有效。';
+
+  RT.quick=false; STR.total=24;
+  show('s-retest');
+}
+
+/* ============================================================
+   历史
+   ============================================================ */
+const HKEY='brainfog_history_v1';
+function saveHist(r){
+  try{
+    const h=JSON.parse(localStorage.getItem(HKEY)||'[]');
+    h.unshift({ts:r.ts,fog:r.fog,dims:r.dims,raw:{rtMean:r.raw.rtMean,span:r.raw.span}});
+    localStorage.setItem(HKEY,JSON.stringify(h.slice(0,30)));
+  }catch(e){}
+}
+function renderHist(){
+  let h=[];
+  try{ h=JSON.parse(localStorage.getItem(HKEY)||'[]'); }catch(e){}
+  if(!h.length){ $('histCard').style.display='none'; return; }
+  $('histCard').style.display='block';
+  $('histList').innerHTML=h.slice(0,10).map(x=>{
+    const g=grade(x.fog);
+    const d=new Date(x.ts);
+    const t=`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    return `<div class="hist-row">
+      <span class="dot" style="background:${g.c}"></span>
+      <span style="width:74px;color:var(--muted)">${t}</span>
+      <b style="width:34px;color:${g.c}">${x.fog}</b>
+      <span class="tiny">${g.t}</span>
+      <span class="tiny" style="margin-left:auto">${Math.round(x.raw.rtMean)}ms · ${x.raw.span}位</span>
+    </div>`;
+  }).join('');
+}
+function clearHist(){
+  localStorage.removeItem(HKEY);
+  $('histCard').style.display='none';
+  toast('已清空');
+}
+
+/* 起步 */
+renderHist();
+buildSurvey();
+
+/* 离线可用（file:// 打开时会自动跳过） */
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>

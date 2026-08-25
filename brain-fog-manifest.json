@@ -1,0 +1,19 @@
+{
+  "name": "脑雾自测 · 前额叶重启",
+  "short_name": "脑雾自测",
+  "description": "3 分钟测出当前脑雾程度，并给出一套可执行的前额叶重启流程。",
+  "start_url": "./brain-fog.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-brain.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
